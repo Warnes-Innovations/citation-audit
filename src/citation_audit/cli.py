@@ -126,7 +126,7 @@ def cmd_scaffold_assertion(doc: str, assertion_id_arg: str, text: str):
 @click.argument("doc")
 @click.argument("label")
 @click.option("--score",            type=int,   default=None)
-@click.option("--confirmation",     type=click.Choice(["direct", "indirect", "none"]), default=None)
+@click.option("--confirmation",     type=click.Choice(["direct", "indirect", "type_not_in_crossref", "none"]), default=None)
 @click.option("--assertion-type",   default=None,
               type=click.Choice(["asserted-fact", "original-synthesis", "derived-conclusion",
                                   "own-contribution", "definition",
@@ -177,7 +177,8 @@ def cmd_update_citation(doc, label, score, confirmation, assertion_type,
 @click.option("--text",  default=None, help="Assertion text (required for new assertions).")
 @click.option("--location", default=None)
 @click.option("--citation-label", default=None)
-@click.option("--notes", default="")
+@click.option("--notes", default=None,
+              help="Assertion notes. Pass an empty string to clear existing notes.")
 def cmd_tag_assertion(doc, assertion_id_arg, atype, text, location, citation_label, notes):
     """
     Record or update the assertion_type for an assertion in index.json.
@@ -188,9 +189,18 @@ def cmd_tag_assertion(doc, assertion_id_arg, atype, text, location, citation_lab
     idx = idx_mod.load(p)
 
     if assertion_id_arg in idx.assertions:
-        rec = idx_mod.patch_assertion(p, assertion_id_arg,
-                                      assertion_type=atype,
-                                      notes=notes or idx.assertions[assertion_id_arg].notes)
+        # Default to the existing notes only when --notes was omitted (None).
+        # An explicit empty string ("") clears them.
+        # Keep needs_citation in sync with assertion_type on retag so that
+        # report's "Uncited asserted-facts" count and list_assertions stay
+        # correct after reclassification.
+        fields: dict = {
+            "assertion_type": atype,
+            "needs_citation": (atype == "asserted-fact"),
+        }
+        if notes is not None:
+            fields["notes"] = notes
+        rec = idx_mod.patch_assertion(p, assertion_id_arg, **fields)
     else:
         if not text:
             click.echo("error: --text is required for new assertions", err=True)
@@ -202,7 +212,7 @@ def cmd_tag_assertion(doc, assertion_id_arg, atype, text, location, citation_lab
             assertion_type = atype,
             citation_label = citation_label,
             needs_citation = (atype == "asserted-fact"),
-            notes          = notes,
+            notes          = notes or "",
         )
         idx_mod.upsert_assertion(p, rec)
 

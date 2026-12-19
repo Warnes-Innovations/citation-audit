@@ -15,7 +15,7 @@ AssertionType = Literal[
     "unknown",                 # not yet classified
 ]
 
-ConfirmationType = Literal["direct", "indirect", "none"]
+ConfirmationType = Literal["direct", "indirect", "type_not_in_crossref", "none"]
 
 
 @dataclass

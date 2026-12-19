@@ -33,3 +33,9 @@ packages = ["src/citation_audit"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts   = "-v --tb=short"
+
+[tool.codespell]
+# multline / multline* are real LaTeX environments (multiline equations), not
+# a typo for "multiline"; skip vendored/lock directories.
+ignore-words-list = "multline"
+skip = ".git,.venv,uv.lock,*.lock"

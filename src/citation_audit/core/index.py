@@ -38,8 +38,16 @@ def save(doc_path: Path, idx: AuditIndex) -> None:
         os.close(fd)
         os.replace(tmp, p)
     except Exception:
-        os.close(fd)
-        os.unlink(tmp)
+        # fd may already be closed if os.close(fd) above ran before the
+        # failure (e.g. os.replace raised); guard both like library.save_library.
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
         raise
 
 

@@ -165,6 +165,41 @@ class TestExtractSentencesMarkdown:
         assert "jones2019" in cited[0].citations
         assert "lee2021" in cited[0].citations
 
+    def test_multi_underscore_key_not_corrupted(self, tmp_path: Path):
+        """Regression: italic unwrap must not eat underscores inside
+        Pandoc citation keys (e.g. [@viceconti_2016_virtual_patients])."""
+        p = self._write(tmp_path, """
+            Aldose reductase has been shown to matter
+            [@viceconti_2016_virtual_patients] in prior work.
+        """)
+        sentences = extract_sentences(p)
+        cited = [s for s in sentences if s.citations]
+        assert cited
+        assert cited[0].citations == ["viceconti_2016_virtual_patients"]
+
+    def test_multi_key_with_underscores_not_corrupted(self, tmp_path: Path):
+        """Regression: multi-key citations with underscores in each key."""
+        p = self._write(tmp_path, """
+            This is confirmed by multiple studies
+            [@jones_2019; @lee_2021_meta] in the literature.
+        """)
+        sentences = extract_sentences(p)
+        cited = [s for s in sentences if s.citations]
+        assert cited
+        assert "jones_2019" in cited[0].citations
+        assert "lee_2021_meta" in cited[0].citations
+
+    def test_bold_wrapped_citation_key_preserved(self, tmp_path: Path):
+        """Regression: a citation wrapped in bold markers must still keep
+        its key intact."""
+        p = self._write(tmp_path, """
+            Bold citation **[@viceconti_2016_virtual]** inline here.
+        """)
+        sentences = extract_sentences(p)
+        cited = [s for s in sentences if s.citations]
+        assert cited
+        assert cited[0].citations == ["viceconti_2016_virtual"]
+
     def test_suppressed_author_citation(self, tmp_path: Path):
         p = self._write(tmp_path, """
             The method was introduced in 2018 [-@brown2018] and has since been widely adopted.

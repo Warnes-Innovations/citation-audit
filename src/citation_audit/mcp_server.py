@@ -188,7 +188,7 @@ def update_citation_record(
     score : int, optional
         Support score −100..+100.
     confirmation_type : str, optional
-        "direct" | "indirect" | "none"
+        "direct" | "indirect" | "type_not_in_crossref" | "none"
     assertion_type : str, optional
         Classification of the *citing* claim.
     bib_mismatches : list[str], optional
@@ -235,7 +235,7 @@ def tag_assertion(
     text: Optional[str] = None,
     location: Optional[str] = None,
     citation_label: Optional[str] = None,
-    notes: str = "",
+    notes: Optional[str] = None,
 ) -> str:
     """
     Record or update the assertion_type for a sentence in index.json.
@@ -259,7 +259,8 @@ def tag_assertion(
     citation_label : str, optional
         BibTeX label if this assertion has a citation.
     notes : str, optional
-        Rationale or follow-up note.
+        Rationale or follow-up note. Pass an empty string to clear existing
+        notes; omit the parameter to preserve them.
 
     Returns
     -------
@@ -269,8 +270,14 @@ def tag_assertion(
     idx = idx_mod.load(p)
 
     if assertion_id in idx.assertions:
-        fields: dict = {"assertion_type": assertion_type}
-        if notes:
+        # Keep needs_citation in sync with assertion_type on retag so that
+        # report and list_assertions(needs_citation_only=True) stay correct.
+        fields: dict = {
+            "assertion_type": assertion_type,
+            "needs_citation": (assertion_type == "asserted-fact"),
+        }
+        # An explicit empty string clears notes; omitting notes preserves them.
+        if notes is not None:
             fields["notes"] = notes
         rec = idx_mod.patch_assertion(p, assertion_id, **fields)
     else:
@@ -283,7 +290,7 @@ def tag_assertion(
             assertion_type = assertion_type,  # type: ignore[arg-type]
             citation_label = citation_label,
             needs_citation = (assertion_type == "asserted-fact"),
-            notes          = notes,
+            notes          = notes or "",
         )
         idx_mod.upsert_assertion(p, rec)
 

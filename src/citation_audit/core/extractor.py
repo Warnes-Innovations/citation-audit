@@ -76,21 +76,24 @@ def _strip_markdown(text: str) -> tuple[str, list[tuple[int, int]]]:
     # --- Inline code (`...`) ------------------------------------------------
     text = re.sub(r'`[^`\n]+`', 'CODE', text)
 
-    # --- Pandoc/Quarto citation markers → [CITE:key] -----------------------
-    # Multi-key: [@key1; @key2; ...] → [CITE:key1,key2,...]
-    def _pandoc_multi(m: re.Match) -> str:
-        inner = m.group(1)
-        keys = [k.strip().lstrip('-').lstrip('@') for k in inner.split(';')]
-        keys = [k for k in keys if k]
-        return f'[CITE:{",".join(keys)}]'
+    # --- Stash citation markers before inline-formatting unwrap -------------
+    # The italic/bold unwrap below operates on _ and * across the whole
+    # text and would corrupt citation keys that contain underscores (e.g.
+    # [@viceconti_2016_virtual] → viceconti2016virtual).  Stash every
+    # recognised citation marker as a placeholder, then restore-convert it
+    # to [CITE:key] after the unwrap is done.
+    _cite_stash: list[str] = []
 
-    text = re.sub(r'\[(-?@[^\]]+)\]', _pandoc_multi, text)
+    def _stash_cite(marker: str) -> str:
+        _cite_stash.append(marker.group(0))
+        return f"\x00CITE{len(_cite_stash) - 1}\x00"
 
-    # Footnote-style inline citations [^key] that follow a word
-    text = re.sub(r'\[\^([^\]\n]+)\]', r'[CITE:\1]', text)
-
+    # Pandoc/Quarto: [@key1; @key2] and [-@key]
+    text = re.sub(r'\[-?@[^\]]+\]', _stash_cite, text)
+    # Footnote-style inline citations [^key]
+    text = re.sub(r'\[\^[^\]\n]+\]', _stash_cite, text)
     # Obsidian-style [#key]
-    text = re.sub(r'\[#([^\]\n]+)\]', r'[CITE:\1]', text)
+    text = re.sub(r'\[#[^\]\n]+\]', _stash_cite, text)
 
     # --- Block-level elements to remove ------------------------------------
     # Images: ![alt](url) or ![alt][ref]
@@ -120,6 +123,26 @@ def _strip_markdown(text: str) -> tuple[str, list[tuple[int, int]]]:
     text = re.sub(r'[*_]([^*_\n]+)[*_]', r'\1', text)
     # Strikethrough: ~~text~~
     text = re.sub(r'~~([^~\n]+)~~', r'\1', text)
+
+    # --- Restore citation markers and convert to [CITE:key] -----------------
+    def _restore_cite(m: re.Match) -> str:
+        idx = int(m.group(1))
+        marker = _cite_stash[idx]
+        # Pandoc/Quarto multi-key: [@key1; @key2; ...] → [CITE:key1,key2,...]
+        if marker.startswith("[@") or marker.startswith("[-@"):
+            inner = marker[1:-1]
+            keys = [k.strip().lstrip('-').lstrip('@') for k in inner.split(';')]
+            keys = [k for k in keys if k]
+            return f'[CITE:{",".join(keys)}]'
+        # Footnote-style [^key]
+        if marker.startswith("[^"):
+            return f'[CITE:{marker[2:-1]}]'
+        # Obsidian-style [#key]
+        if marker.startswith("[#"):
+            return f'[CITE:{marker[2:-1]}]'
+        return marker
+
+    text = re.sub(r'\x00CITE(\d+)\x00', _restore_cite, text)
 
     # --- Links: [text](url) → text; [text][ref] → text --------------------
     text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)

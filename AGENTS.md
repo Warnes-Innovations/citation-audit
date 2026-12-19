@@ -9,7 +9,7 @@ LaTeX and Markdown citations and classifying assertions.
 
 ```bash
 uv sync --extra dev          # install editable with dev deps
-uv run pytest                # run all 136 tests
+uv run pytest                # run all tests
 uv run pytest --tb=short -q  # quick summary
 ```
 
@@ -20,6 +20,7 @@ uv run pytest --tb=short -q  # quick summary
 - `src/citation_audit/core/scaffold.py` — stub artifact folder creation
 - `src/citation_audit/core/extractor.py` — `.tex`/`.md` parser → `list[Sentence]`
 - `src/citation_audit/core/classifier.py` — signal-word heuristic classifier
+- `src/citation_audit/core/library.py` — shared paper library; sole in-package HTTP surface (Unpaywall/PubMed/bioRxiv/Semantic Scholar/doi.org)
 - `src/citation_audit/cli.py` — Click CLI (`citation-audit`)
 - `src/citation_audit/mcp_server.py` — FastMCP server (`citation-audit-mcp`)
 - `.github/agents/citation-auditor.agent.md` — validates citations, scores support
@@ -31,13 +32,15 @@ uv run pytest --tb=short -q  # quick summary
 
 - Python ≥ 3.11 with `from __future__ import annotations`
 - All functions fully type-annotated
-- No HTTP calls inside this package
+- No HTTP calls inside this package **except `core/library.py`** (paper
+  retrieval for the shared library); all other `core/` modules are network-free
 - Assertion IDs are `"a-" + sha256(f"{doc_stem}:{text}")[:8]` — do not change
 - `.audit/` lives beside the source document; `index.json` is written atomically
 
 ## Do not
 
-- Add HTTP/network calls to any `core/` module
+- Add HTTP/network calls to any `core/` module **other than `core/library.py`**
+  (`library.py` is the sole in-package HTTP surface, for paper retrieval)
 - Change assertion ID hash scheme
 - Break existing CLI surface without updating tests
 

@@ -84,7 +84,7 @@ The document-scoped `index.json` has two top-level keys:
     "<bibtex-label>": {
       "bibtex_label":        "<label>",
       "reference_text":      "<formatted reference>",
-      "confirmation_type":   "direct | indirect | none",
+      "confirmation_type":   "direct | indirect | type_not_in_crossref | none",
       "confirmation_source": "<URL or description>",
       "bib_mismatches":      ["field: old → new"],
       "score":               90,
@@ -299,7 +299,6 @@ citation-audit scaffold <doc> <label>
 citation-audit scaffold-assertion <doc> <id> --text "..."
 citation-audit update-citation <doc> <label> [--score N] [--confirmation TYPE]
     [--assertion-type TYPE] [--bib-mismatch "field: A → B"] [--score-reason "..."]
-    [--status STATUS]
 citation-audit tag-assertion <doc> <id> --type TYPE [--text "..."] [--notes "..."]
 citation-audit list <doc> [--what citations|assertions|both] [--format json|table]
 citation-audit report <doc> [--format markdown|json]

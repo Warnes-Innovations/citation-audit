@@ -32,6 +32,12 @@ at `.github/skills/citation-audit-common/SKILL.md`.
 | `tag-assertion DOC ID --type TYPE` | Record or update assertion_type in `index.json` |
 | `list DOC` | Show all citations and assertions from `index.json` |
 | `report DOC` | Print audit summary (markdown or JSON) |
+| `library list` | List all papers in the shared library |
+| `library get DOI` | Show the library entry for a DOI |
+| `library add DOI [options]` | Add a paper by DOI and attempt to download it |
+| `library open DOI` | Print the local file path for a DOI |
+| `library export-bib [-o FILE]` | Export all library entries as BibTeX |
+| `library cite DOI DOC` | Record that DOC cites the paper identified by DOI |
 
 ### MCP Server (`citation-audit-mcp`)
 
@@ -45,6 +51,10 @@ at `.github/skills/citation-audit-common/SKILL.md`.
 | `tag_assertion` | Record or update assertion classification |
 | `list_assertions` | Return assertion records with optional filters |
 | `compute_assertion_id` | Return stable hash-based ID for a sentence |
+| `get_library_entry` | Look up a paper by DOI in the shared library |
+| `store_library_paper` | Download and store a paper; enforces 100 MB cap |
+| `record_citing_doc` | Append a CitingRef to a library entry (idempotent) |
+| `list_library` | List all library entries as JSON or summary |
 
 ## Install
 

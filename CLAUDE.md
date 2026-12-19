@@ -25,14 +25,22 @@ uv run pytest          # run all tests
 2. **Atomic writes**: `core/index.py:save()` uses `tempfile + os.replace`.
    Always use `save()` — never write `index.json` directly.
 
-3. **No HTTP**: This package has no network calls. Agents make HTTP requests;
-   this package only manages local artifact files and classification logic.
+3. **No HTTP outside `core/library.py`**: This package's `core/` modules make
+   network calls **only** in `core/library.py` (paper retrieval via Unpaywall,
+   PubMed, bioRxiv, Semantic Scholar, doi.org — for the shared paper library).
+   All other `core/` modules are network-free. Agents make their own HTTP
+   requests for citation validation (Crossref, Google Scholar); `library.py`
+   is the sole in-package HTTP surface and must stay the sole one.
 
-4. **`.audit/` layout**:
+4. **`.audit/` layout** (the stub files `core/scaffold.py` creates; agents add
+   `source.pdf`/`source.txt`, `scholar-query.html`, and extra `publication.md`
+   fields per `citation-audit-common` — see that skill for the full schema):
    ```
    <doc_parent>/.audit/<doc_stem>/<bibtex_label>/publication.md
    <doc_parent>/.audit/<doc_stem>/<bibtex_label>/citation_<label>.md
    <doc_parent>/.audit/<doc_stem>/<bibtex_label>/summary.md
+   <doc_parent>/.audit/<doc_stem>/<bibtex_label>/source.pdf   # agent-added (downloaded full text)
+   <doc_parent>/.audit/<doc_stem>/<bibtex_label>/scholar-query.html  # agent-added
    <doc_parent>/.audit/<doc_stem>/assertions/<id>/assertion.md
    <doc_parent>/.audit/<doc_stem>/index.json
    ```

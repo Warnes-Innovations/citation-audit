@@ -167,6 +167,52 @@ class TestTagAssertionCommand:
         data = json.loads(result.output)
         assert data["assertion_type"] == "derived-conclusion"
 
+    def test_retag_syncs_needs_citation(self, runner: CliRunner, tmp_path: Path):
+        """Regression: retagging an asserted-fact as narrative must clear
+        needs_citation, and retagging back must set it again."""
+        doc = tmp_path / "paper.tex"
+        doc.write_text("")
+        # Create as asserted-fact → needs_citation True
+        runner.invoke(main, [
+            "tag-assertion", str(doc), "a-sync0001",
+            "--type", "asserted-fact",
+            "--text", "Some factual claim that is long enough.",
+        ])
+        # Retag as narrative → needs_citation must become False
+        r = runner.invoke(main, [
+            "tag-assertion", str(doc), "a-sync0001",
+            "--type", "narrative",
+        ])
+        data = json.loads(r.output)
+        assert data["needs_citation"] is False
+        # Retag back to asserted-fact → needs_citation must become True
+        r2 = runner.invoke(main, [
+            "tag-assertion", str(doc), "a-sync0001",
+            "--type", "asserted-fact",
+        ])
+        data2 = json.loads(r2.output)
+        assert data2["needs_citation"] is True
+
+    def test_retag_can_clear_notes(self, runner: CliRunner, tmp_path: Path):
+        """Regression: an explicit --notes "" must clear existing notes, not
+        preserve them."""
+        doc = tmp_path / "paper.tex"
+        doc.write_text("")
+        runner.invoke(main, [
+            "tag-assertion", str(doc), "a-notes001",
+            "--type", "asserted-fact",
+            "--text", "Some factual claim that is long enough.",
+            "--notes", "original note",
+        ])
+        # Clear notes with explicit empty string
+        r = runner.invoke(main, [
+            "tag-assertion", str(doc), "a-notes001",
+            "--type", "asserted-fact",
+            "--notes", "",
+        ])
+        data = json.loads(r.output)
+        assert data["notes"] == ""
+
 
 class TestListCommand:
     def test_list_table_format(self, runner: CliRunner, tmp_doc_with_index: Path):
