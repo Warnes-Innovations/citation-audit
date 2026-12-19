@@ -1,0 +1,11 @@
+{
+  "layer_name": "citation-audit",
+  "order": 50,
+  "description": "Citation audit tooling. Contributes citation-auditor, citation-finder, and citation-alternatives agents; installed as a dependency by agent-config setup.sh and auto-discovered as a layer for agent linking.",
+  "commands": null,
+  "skills": null,
+  "agents": ".github/agents",
+  "settings": null,
+  "mcp": null,
+  "fragments": null
+}
